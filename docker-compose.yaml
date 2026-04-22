@@ -1,0 +1,53 @@
+services:
+  api:
+    image: danferreira011/pedelogo-catalogo:v1
+    ports:
+      - "8080:80"
+    networks:
+      - pedelogo
+    depends_on:
+     - pedelogo-mongodb
+    environment:
+      Mongo__Host: "pedelogo_mongodb"
+      Mongo__User: "mongouser"
+      Mongo__Password: "mongopwd"
+      Mongo__Port: "27017"
+      Mongo__Database: "admin"
+
+  pedelogo-mongodb:
+    image: mongo:4.1
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.runCommand({ ping: 1 })"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pedelogo
+    environment:
+        MONGO_INITDB_ROOT_USERNAME: mongouser
+        MONGO_INITDB_ROOT_PASSWORD: mongopwd
+
+  mongoexporter:
+    image: danferreira011/mongo_exporter
+    ports:
+      - "9216:9216"
+    networks:
+      - pedelogo
+    depends_on:
+      - pedelogo-mongodb
+    environment:
+      MONGODB_URI: "mongodb://mongouser:mongopwd@pedelogo-mongodb:27017"
+  prometheus:
+    image: prom/prometheus:v2.24.1
+    volumes:
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yml
+    ports:
+     - "9090:9090"
+    depends_on:
+     - api
+    networks:
+      - pedelogo
+
+networks:
+  pedelogo:
+    driver: bridge
