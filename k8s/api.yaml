@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-deployment
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /metrics
+        prometheus.io/port: "80"
+      labels:
+        app: api
+    spec:
+      containers:
+      - name: api
+        image: danferreira011/pedelogo-catalogo:v1
+        resources:
+          limits:
+            memory: "128Mi"
+            cpu: "500m"
+        ports:
+        - containerPort: 80
+        imagePullPolicy: Always
+        env:
+        - name: Mongo__Host
+          value: "pedelogo-mongodb"
+        - name: Mongo__User
+          value: "mongouser"
+        - name: Mongo__Password
+          value: "mongopwd"
+        - name: Mongo__Port
+          value: "27017"
+        - name: Mongo__Database
+          value: "admin"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-service
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+spec:
+  selector:
+    app: api
+  ports:
+  - port: 80
+    targetPort: 80   
+    protocol: TCP
+  type: LoadBalancer
