@@ -1,0 +1,22 @@
+groups:
+- name: MongoDB
+  rules:
+  - alert: MongoDBAlert
+    expr: rate(mongodb_op_counters_total{type="query"}[10m]) > 0.15
+    for: 5s
+    labels:
+      team: mongodb
+    annotations:
+      titulo: "Muitas consultas"
+      descricao: "O {{$labels.instance}} tem um alto número de consultas. Taxa atual: {{ $value }}"
+
+- name: WebApi
+  rules:
+  - alert: WebApiMuitosAcessos
+    expr: sum(rate(http_requests_received_total[3m])) by (instance) > 1
+    for: 30s
+    labels:
+      team: webapi
+    annotations:
+      titulo: "Número alto de acessos"
+      descricao: "O {{$labels.instance}} tem um alto número de acessos. Taxa atual: {{ $value }}s"
